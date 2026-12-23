@@ -51,10 +51,13 @@ let picked=[],cover=null;
 const showPicked=()=>{$('fl').textContent=picked.length?`${picked.length} pages: ${picked[0].name} to ${picked.at(-1).name}`+(cover?`, with cover ${cover.name}`:''):'No files chosen.'};
 const jpg=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Could not prepare a picture.')),'image/jpeg',q));
 const fit=async(f,W,H,pad)=>{const im=await createImageBitmap(f).catch(()=>{throw Error('Could not read '+f.name)});const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';const s=Math.min(W/im.width,H/im.height),w=pad?im.width*s:W,h=pad?im.height*s:H;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);im.close();return c};
+// a front-only cover goes on the right half of the open book, where the front is. Covers already drawn as back and front stay as they are
+const front=async(f,W,H)=>{const im=await createImageBitmap(f).catch(()=>{throw Error('Could not read '+f.name)});if(im.width/im.height>W/H*.75||W/H<1.3){im.close();return fit(f,W,H,true)}
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';const s=Math.min(W/2/im.width,H/im.height),w=im.width*s,h=im.height*s;x.drawImage(im,W-w,(H-h)/2,w,h);im.close();return c};
 const upload=async()=>{const a=cur;if(!picked.length)throw Error('Choose the album pages first.');const b=await createImageBitmap(picked[0]).catch(()=>{throw Error('Could not read '+picked[0].name)}),ratio=b.width/b.height,srcW=b.width;b.close();
  const M=Math.min(2400,Math.max(1600,srcW)),W=Math.min(M,Math.round(M*Math.min(1,ratio/1.2))),H=Math.round(W/ratio),all=cover?[cover,...picked]:picked,pr=$('pr');pr.hidden=false;pr.max=all.length;pr.value=0;document.querySelectorAll('#up button').forEach(b=>b.disabled=true);
  const{v}=await api(`albums/${a}/versions`,'POST',{count:all.length,cover:!!cover,start:+$('sp').value,ratio});
- for(let n=0;n<all.length;n++){const c=await fit(all[n],W,H,true),t=await fit(c,320,Math.round(320/ratio),true);
+ for(let n=0;n<all.length;n++){const c=await(cover&&!n?front:fit)(all[n],W,H,true),t=await fit(c,320,Math.round(320/ratio),true);
   await api(`albums/${a}/versions/${v}/${n}`,'PUT',await jpg(c,.82),true);await api(`albums/${a}/versions/${v}/t${n}`,'PUT',await jpg(t,.78),true);if($('pr'))$('pr').value=n+1}
  await api(`albums/${a}/versions/${v}/publish`,'POST',{});await reload();one(a);msg(`Version ${v} is ready for your review.`)};
 
