@@ -30,6 +30,9 @@ You are welcome to change this, add features and share what you build. Work in y
 - Table `projects`. Stages: new, picks, design, review, client, changes, order, ordered, deliver, delivered.
 - A project linked to a proof (`album_id`) moves by itself from review to client, changes and ready to order. After that the studio sets the stage.
 
+## Free daily limits
+Cloudflare's free plan allows 1,000 saved pictures a day and 1 GB in total, and resets at midnight UTC. Each page is two pictures (page and thumbnail), so a new 24-page album uses about 50. Pages that did not change are recognized and not saved again (table `pictures`), so a revision uses only two per changed page. Render unchanged pages from the same files to keep it that way. Opening albums and commenting use separate, much larger limits. Delete finished albums to free space.
+
 ## Pages
 - `/r/<review id>` the studio's private review of one album. Do not send it to a client.
 - `/admin` studio dashboard. The first visit sets the studio name and creates the private key for that browser. "Copy private link" opens it on another device.

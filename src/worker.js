@@ -161,7 +161,7 @@ async function admin(req, env, path) {
   }
   if (!rest && m === 'DELETE') {
     let cursor; do { const l = await env.IMAGES.list({ prefix: id + '/', cursor }); for (const k of l.keys) await env.IMAGES.delete(k.name); cursor = l.list_complete ? null : l.cursor; } while (cursor);
-    await db.batch(['comments', 'notes', 'versions'].map(t => db.prepare(`DELETE FROM ${t} WHERE album_id=?`).bind(id)).concat(db.prepare("UPDATE projects SET album_id='' WHERE album_id=?").bind(id), db.prepare('DELETE FROM albums WHERE id=?').bind(id)));
+    await db.batch(['comments', 'notes', 'pictures', 'versions'].map(t => db.prepare(`DELETE FROM ${t} WHERE album_id=?`).bind(id)).concat(db.prepare("UPDATE projects SET album_id='' WHERE album_id=?").bind(id), db.prepare('DELETE FROM albums WHERE id=?').bind(id)));
     return json({ ok: true });
   }
   if (rest === 'emailed' && m === 'POST') { await db.prepare('UPDATE albums SET emailed_version=version WHERE id=?').bind(id).run(); return json({ ok: true }); }
@@ -175,7 +175,10 @@ async function admin(req, env, path) {
   if (im && m === 'PUT') {
     const v = +im[1]; need(v === a.version + 1, 'That version is already published.', 409);
     const buf = await req.arrayBuffer(), h = new Uint8Array(buf, 0, 3); need(buf.byteLength > 100 && buf.byteLength < 3e6 && h[0] === 255 && h[1] === 216 && h[2] === 255, 'Images must be JPEG and under 3 MB.');
-    await env.IMAGES.put(`${id}/${v}/${im[2]}${+im[3]}`, buf); return json({ ok: true });
+    const key = `${id}/h/${[...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('')}`; // same picture, same key: unchanged pages are not saved again
+    const have = await db.prepare('SELECT 1 FROM pictures WHERE key=? LIMIT 1').bind(key).first();
+    if (!have) try { await env.IMAGES.put(key, buf); } catch (e) { console.error(e); throw new Bad(/429|limit/i.test(String(e)) ? "Today's free upload limit is used up. It resets at midnight UTC. Clients can still open their albums and comment." : 'The picture could not be saved. Try again.', 503); }
+    await db.prepare('INSERT OR REPLACE INTO pictures (album_id,v,n,key) VALUES (?,?,?,?)').bind(id, v, im[2] + +im[3], key).run(); return json({ ok: true, saved: !have });
   }
   const pb = /^versions\/(\d+)\/publish$/.exec(rest);
   if (pb && m === 'POST') {
@@ -190,8 +193,10 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname; let m;
     try {
-      if (m = /^\/i\/([\w-]{22}\/\d+\/t?\d+)\.jpg$/.exec(path)) {
-        const img = await env.IMAGES.get(m[1], 'stream'); if (!img) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
+      if (m = /^\/i\/([\w-]{22})\/(\d+)\/(t?\d+)\.jpg$/.exec(path)) {
+        const pic = await env.DB.prepare('SELECT key FROM pictures WHERE album_id=? AND v=? AND n=?').bind(m[1], +m[2], m[3]).first();
+        // uploads from before the pictures table are stored by page
+        const img = await env.IMAGES.get(pic ? pic.key : `${m[1]}/${m[2]}/${m[3]}`, 'arrayBuffer'); if (!img || !img.byteLength) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
         return new Response(img, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=604800', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' } });
       }
       if (/^\/(p\/[\w-]{22}|r\/[\w-]{22,40})\/?$/.test(path)) {
