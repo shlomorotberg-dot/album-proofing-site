@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "album-proofs",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/i/*", "/p/*"] },
+  "observability": { "enabled": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "album-proofs", "migrations_dir": "migrations" }],
+  "kv_namespaces": [{ "binding": "IMAGES" }]
+}

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Album proofs dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/base.css">
+<style>
+main{padding-block:24px 60px}.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}.top h1{flex:1 1 220px}
+.al{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 4px;border:0;border-top:1px solid var(--line);border-radius:0;width:100%;text-align:start;font-weight:400}.al b{font-size:17px}.al .st{font-weight:600;text-align:end}.al:hover{background:var(--soft)}.hot{color:var(--red)}
+section{margin-top:28px}.two{display:grid;gap:28px;margin-top:12px}@media(min-width:900px){.two{grid-template-columns:1fr 1fr}}
+.q{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}@media(max-width:560px){.q{grid-template-columns:minmax(0,1fr)}}
+.q .im{position:relative;align-self:start}.q img{width:100%;display:block;border:1px solid var(--line)}.dot{position:absolute;width:16px;height:16px;border-radius:50%;background:#e0202f;border:2px solid #fff;transform:translate(-50%,-50%)}.dot.b{background:#fff;border-color:#e0202f}
+.q button{min-height:36px;padding:0 10px;font-size:14px;margin-top:6px}.done{opacity:.55}.ask{background:var(--soft);padding:6px 10px;border-radius:4px;margin-top:6px}
+form.f{display:grid;gap:12px;max-width:560px;margin-top:12px}.link{background:var(--soft);padding:10px 12px;border-radius:6px;overflow-wrap:anywhere;margin-block:8px}#msg{background:var(--soft);padding:12px 16px;border-radius:6px;margin-bottom:16px}#msg.err{background:var(--red);color:var(--on)}
+progress{width:100%;accent-color:var(--red)}
+</style></head><body><main class="wrap"><p id="msg" role="status" hidden></p><div id="v"></div></main>
+<dialog id="dlg"><form method="dialog" style="display:grid;gap:14px"><h2>Delete this album?</h2><p>This removes every version, picture and comment. It cannot be undone. The link will stop working.</p><div class="acts"><button type="button" class="red" id="dGo">Delete album</button><button value="x">Cancel</button></div></form></dialog>
+<script src="/admin.js"></script></body></html>

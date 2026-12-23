@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Album proof</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/base.css">
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:16px}header div:first-child{flex:1 1 240px}
+#note{background:var(--soft);padding:12px 16px;border-radius:6px;margin-bottom:12px}#note.err{background:var(--red);color:var(--on)}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}#bar b{margin-inline-end:auto}#bar button[aria-pressed=true]{background:var(--red);color:var(--on);border-color:var(--red)}
+#main{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);padding-bottom:48px}@media(min-width:1000px){#main{grid-template-columns:minmax(0,1fr) 340px}}
+#track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--soft)}#track::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:start;overflow-x:auto;display:grid;align-items:center}
+.pg{position:relative;width:100%;user-select:none;-webkit-user-select:none}.pg img{display:block;width:100%;height:auto;aspect-ratio:var(--r);pointer-events:none}
+.edit .pg{cursor:crosshair}.zoom .pg{width:230%}.circ .pg{touch-action:none}
+.pin{position:absolute;transform:translate(-50%,-50%);min-height:0;width:30px;height:30px;padding:0;border-radius:50%;background:#cf1f2e;color:#fff;border:2px solid #fff;font-size:14px;line-height:1;box-shadow:0 1px 5px #0007}.pin.on{box-shadow:0 0 0 5px #fff,0 0 0 8px #cf1f2e}
+.ring{position:absolute;border:3px solid #e0202f;border-radius:50%;box-shadow:0 0 0 1.5px #fffc,inset 0 0 0 1.5px #fffc;pointer-events:none}
+#thumbs{display:flex;gap:6px;overflow-x:auto;padding-block:10px;position:relative}
+#thumbs button{flex:0 0 132px;padding:4px;min-height:0;border:2px solid transparent;border-radius:4px;position:relative;font-size:13px;font-weight:500}
+#thumbs img{display:block;width:100%;height:auto;aspect-ratio:var(--r);object-fit:contain;border:1px solid var(--line);margin-bottom:4px}#thumbs [aria-current=true]{border-color:var(--ink)}
+#thumbs i{position:absolute;top:-1px;right:-1px;background:var(--red);color:var(--on);border-radius:10px;min-width:20px;padding:0 6px;font:700 13px/20px "Instrument Sans",sans-serif}
+#side{border-top:2px solid var(--ink);padding-top:12px}#side h2{margin-bottom:8px}
+.c{border-bottom:1px solid var(--line);padding-block:12px;display:grid;gap:8px;grid-template-columns:30px minmax(0,1fr)}
+.c .n{width:26px;height:26px;border-radius:50%;background:var(--red);color:var(--on);font:700 14px/26px "Instrument Sans",sans-serif;text-align:center}
+.c .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.c .r button,.kinds button{padding:0 12px;font-size:15px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.kinds [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#gen{padding-top:16px;display:grid;gap:8px}.nt{border-bottom:1px solid var(--line);padding-bottom:8px}
+dialog form{display:grid;gap:14px}label.ck{display:flex;gap:10px}input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--red)}
+@media(max-width:600px){header{padding-block:12px;gap:10px}header .acts{width:100%}header .acts button{flex:1;padding:0 8px}#note{padding:8px 12px;font-size:15px;line-height:1.35;margin-bottom:8px}#bar{gap:4px}#bar b{width:100%}#bar button{flex:1 1 auto;padding:0 6px;font-size:15px}}
+</style></head><body><main class="wrap" id="app" hidden>
+<header><div><h1 id="name"></h1><p class="mute"><span id="studio"></span> <select id="ver" aria-label="Version" style="width:auto;padding:4px 8px"></select></p></div>
+<div class="acts"><button id="approve">Approve for print</button><button id="send" class="red">Submit changes</button></div></header>
+<p id="note" role="status"></p>
+<div id="bar"><b id="where"></b><button id="mTap">Comment</button><button id="mCirc">Circle</button><button id="mZoom" aria-pressed="false">Zoom</button><button id="prev" aria-label="Previous pages">Back</button><button id="next" aria-label="Next pages">Next</button></div>
+<div id="main"><div><div id="track" tabindex="0" aria-label="Album pages"></div><div id="thumbs"></div></div>
+<aside id="side"><h2 id="sideT"></h2><div id="list"></div><div id="gen"><b id="genT"></b><div id="gl"></div><textarea id="gtx" rows="3" aria-labelledby="genT" maxlength="4000"></textarea><button id="gsend" hidden>Send comment</button></div></aside></div>
+</main><p id="fail" class="wrap" style="padding-top:40px">Loading your album...</p>
+<dialog id="dlg"><form method="dialog"><h2 id="dT"></h2><p id="dP"></p><div id="dA" style="display:grid;gap:14px"><label class="ck" for="ck"><input type="checkbox" id="ck"><span>I checked the names, dates and every page.</span></label><div><label for="who">Your name</label><input type="text" id="who" autocomplete="name" maxlength="120"></div></div><p id="dE" role="alert" style="color:var(--red);font-weight:600"></p><div class="acts"><button type="button" id="dGo" class="go">Confirm</button><button value="x">Cancel</button></div></form></dialog>
+<script src="/proof.js"></script></body></html>
