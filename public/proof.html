@@ -5,6 +5,9 @@
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:16px}header div:first-child{flex:1 1 240px}
 #note{background:var(--soft);padding:12px 16px;border-radius:6px;margin-bottom:12px}#note.err{background:var(--red);color:var(--on)}
 #bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}#bar b{margin-inline-end:auto}#bar button[aria-pressed=true]{background:var(--red);color:var(--on);border-color:var(--red)}
+.pin.claude,.c .n.claude{background:#1d4ed8;color:#fff}.pin.studio,.c .n.studio{background:#111;color:#fff}#qs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}#qs[hidden]{display:none}#qs button{padding:0 12px}
+#full{position:fixed;inset:0;z-index:20;background:#000;display:grid;place-items:center;overflow:hidden}#full[hidden]{display:none}#full img{max-width:100vw;max-height:calc(100dvh - 56px);width:auto;height:auto;margin-bottom:56px}.fb{position:absolute;inset:auto 0 0;height:56px;display:flex;gap:8px;align-items:center;justify-content:center;color:#fff}.fb button{background:#222;color:#fff;border-color:#555}
+@media(orientation:portrait) and (max-width:900px){#full img{position:absolute;top:calc(50% - 28px);left:50%;transform:translate(-50%,-50%) rotate(90deg);max-width:calc(100dvh - 56px);max-height:100vw;width:calc(100dvh - 56px);object-fit:contain;margin:0}}
 #main{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);padding-bottom:48px}@media(min-width:1000px){#main{grid-template-columns:minmax(0,1fr) 340px}}
 #track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--soft)}#track::-webkit-scrollbar{display:none}
 .sl{flex:0 0 100%;scroll-snap-align:start;overflow-x:auto;display:grid;align-items:center}
@@ -23,14 +26,16 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:16p
 .kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.kinds [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #gen{padding-top:16px;display:grid;gap:8px}.nt{border-bottom:1px solid var(--line);padding-bottom:8px}
 dialog form{display:grid;gap:14px}label.ck{display:flex;gap:10px}input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--red)}
-@media(max-width:600px){header{padding-block:12px;gap:10px}header .acts{width:100%}header .acts button{flex:1;padding:0 8px}#note{padding:8px 12px;font-size:15px;line-height:1.35;margin-bottom:8px}#bar{gap:4px}#bar b{width:100%}#bar button{flex:1 1 auto;padding:0 6px;font-size:15px}}
+@media(max-width:600px){header{padding-block:12px;gap:10px}header .acts{width:100%}header .acts button{flex:1;padding:0 8px}#note{padding:8px 12px;font-size:15px;line-height:1.35;margin-bottom:8px}#bar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#bar b{grid-column:1/-1}#bar button{flex:1 1 auto;padding:0 6px;font-size:15px}}
 </style></head><body><main class="wrap" id="app" hidden>
 <header><div><h1 id="name"></h1><p class="mute"><span id="studio"></span> <select id="ver" aria-label="Version" style="width:auto;padding:4px 8px"></select></p></div>
 <div class="acts"><button id="approve">Approve for print</button><button id="send" class="red">Submit changes</button></div></header>
 <p id="note" role="status"></p>
-<div id="bar"><b id="where"></b><button id="mTap">Comment</button><button id="mCirc">Circle</button><button id="mZoom" aria-pressed="false">Zoom</button><button id="prev" aria-label="Previous pages">Back</button><button id="next" aria-label="Next pages">Next</button></div>
+<div id="bar"><b id="where"></b><button id="mTap">Comment</button><button id="mCirc">Circle</button><button id="mZoom" aria-pressed="false">Zoom</button><button id="mFull">Full screen</button><button id="prev" aria-label="Previous pages">Back</button><button id="next" aria-label="Next pages">Next</button></div>
+<div id="qs" hidden></div>
 <div id="main"><div><div id="track" tabindex="0" aria-label="Album pages"></div><div id="thumbs"></div></div>
 <aside id="side"><h2 id="sideT"></h2><div id="list"></div><div id="gen"><b id="genT"></b><div id="gl"></div><textarea id="gtx" rows="3" aria-labelledby="genT" maxlength="4000"></textarea><button id="gsend" hidden>Send comment</button></div></aside></div>
 </main><p id="fail" class="wrap" style="padding-top:40px">Loading your album...</p>
+<div id="full" hidden role="dialog" aria-label="Full screen pages"><img id="fImg" alt=""><div class="fb"><button id="fP" aria-label="Previous pages">Back</button><b id="fW"></b><button id="fN" aria-label="Next pages">Next</button><button id="fX">Close</button></div></div>
 <dialog id="dlg"><form method="dialog"><h2 id="dT"></h2><p id="dP"></p><div id="dA" style="display:grid;gap:14px"><label class="ck" for="ck"><input type="checkbox" id="ck"><span>I checked the names, dates and every page.</span></label><div><label for="who">Your name</label><input type="text" id="who" autocomplete="name" maxlength="120"></div></div><p id="dE" role="alert" style="color:var(--red);font-weight:600"></p><div class="acts"><button type="button" id="dGo" class="go">Confirm</button><button value="x">Cancel</button></div></form></dialog>
 <script src="/proof.js"></script></body></html>

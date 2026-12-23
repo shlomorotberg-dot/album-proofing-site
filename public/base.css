@@ -6,7 +6,7 @@ button,textarea,select,input{font:inherit;color:inherit}
 button,.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-weight:600}
 button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.red{background:var(--red);color:var(--on);border-color:var(--red)}
 button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-textarea,input[type=text],input[type=email],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:10px 12px;font-size:16px}
+textarea,input[type=text],input[type=email],input[type=search],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:10px 12px;font-size:16px}
 .wrap{max-width:1320px;margin:auto;padding-inline:16px}.mute{color:var(--mute);font-size:14px}.acts{display:flex;gap:8px;flex-wrap:wrap}[hidden]{display:none!important}
 .user{white-space:pre-wrap;overflow-wrap:anywhere}
 dialog{border:0;border-radius:10px;padding:24px;max-width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}
