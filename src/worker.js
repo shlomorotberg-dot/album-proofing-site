@@ -25,6 +25,8 @@ const comment = (b, count, kinds = KINDS) => {
 };
 const row = c => ({ id: c.id, v: c.v, s: c.s, x: c.x, y: c.y, w: c.w, h: c.h, kind: c.kind, body: c.body, to: c.to_s === null ? null : { s: c.to_s, x: c.to_x, y: c.to_y }, state: c.state, question: c.question, by: c.by_who, reply: c.reply });
 
+const seen = c => { const r = row(c); if (r.by === 'claude') r.by = 'helper'; return r; }; // the page is shared with clients, so it never names the assistant
+
 // ---------- client ----------
 async function client(req, env, id, rest) {
   const db = env.DB, a = await db.prepare('SELECT * FROM albums WHERE id=?').bind(id).first();
@@ -85,22 +87,22 @@ async function review(req, env, rid, rest) {
   need(vs.length, 'New pages are being prepared. Try again in a minute.', 404);
   if (!rest && m === 'GET') {
     const low = vs.at(-1).v, [cs, ns, studio] = await Promise.all([db.prepare('SELECT * FROM comments WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), db.prepare('SELECT id,v,body,late,by_who AS "by",state FROM notes WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), setting(db, 'studio')]);
-    return json({ id: a.id, name: a.name, studio, version: vs[0].v, live: a.version, versions: vs, comments: cs.results.map(row), notes: ns.results });
+    return json({ id: a.id, name: a.name, studio, version: vs[0].v, live: a.version, versions: vs, comments: cs.results.map(seen), notes: ns.results.map(n => n.by === 'claude' ? { ...n, by: 'helper' } : n) });
   }
   const b = m === 'DELETE' ? {} : await body(req), touch = v => db.batch([db.prepare('UPDATE versions SET ready=0 WHERE album_id=? AND v=?').bind(a.id, v), db.prepare("UPDATE albums SET updated_at=datetime('now') WHERE id=?").bind(a.id)]);
   const cm = /^(comments|answer)\/(\d+)$/.exec(rest || ''), c = cm && await db.prepare('SELECT * FROM comments WHERE id=? AND album_id=?').bind(+cm[2], a.id).first(); if (cm) need(c, 'Not found', 404);
   const ver = vs.find(x => x.v === (c ? c.v : Number(b.v))); need(ver, 'A new version is available. Reload the page.', 409);
   if (cm?.[1] === 'answer' && m === 'PUT') {
     need(c.question, 'There is no question here.'); const reply = b.keep === true ? 'Keep it as it is' : text(b.reply, 2000); need(reply, 'Enter your answer.');
-    const r = await db.prepare('UPDATE comments SET reply=?, state=? WHERE id=? RETURNING *').bind(reply, b.keep === true && c.by_who === 'claude' ? 'done' : 'new', c.id).first(); await touch(c.v); return json(row(r));
+    const r = await db.prepare('UPDATE comments SET reply=?, state=? WHERE id=? RETURNING *').bind(reply, b.keep === true && c.by_who === 'claude' ? 'done' : 'new', c.id).first(); await touch(c.v); return json(seen(r));
   }
   if (rest === 'comments' && m === 'POST') {
-    const r = await db.prepare("INSERT INTO comments (album_id,v,s,x,y,w,h,kind,body,to_s,to_x,to_y,by_who) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'studio') RETURNING *").bind(a.id, ver.v, ...comment(b, ver.count, STUDIO_KINDS)).first(); await touch(ver.v); return json(row(r));
+    const r = await db.prepare("INSERT INTO comments (album_id,v,s,x,y,w,h,kind,body,to_s,to_x,to_y,by_who) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'studio') RETURNING *").bind(a.id, ver.v, ...comment(b, ver.count, STUDIO_KINDS)).first(); await touch(ver.v); return json(seen(r));
   }
   if (cm && (m === 'PUT' || m === 'DELETE')) {
     need(c.by_who === 'studio', 'Only your own changes can be edited here.', 403); need(c.state !== 'done', 'This change was already made. Add a new one.', 409);
     if (m === 'DELETE') { await db.prepare('DELETE FROM comments WHERE id=?').bind(c.id).run(); await touch(c.v); return json({ ok: true }); }
-    const r = await db.prepare('UPDATE comments SET s=?,x=?,y=?,w=?,h=?,kind=?,body=?,to_s=?,to_x=?,to_y=? WHERE id=? RETURNING *').bind(...comment(b, ver.count, STUDIO_KINDS), c.id).first(); await touch(c.v); return json(row(r));
+    const r = await db.prepare('UPDATE comments SET s=?,x=?,y=?,w=?,h=?,kind=?,body=?,to_s=?,to_x=?,to_y=? WHERE id=? RETURNING *').bind(...comment(b, ver.count, STUDIO_KINDS), c.id).first(); await touch(c.v); return json(seen(r));
   }
   if (rest === 'notes' && m === 'POST') {
     const t = text(b.body, 4000); need(t, 'Enter a comment.');
