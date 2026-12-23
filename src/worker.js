@@ -81,7 +81,7 @@ async function client(req, env, id, rest) {
 // ---------- studio review of one album: its own private link, works at every stage ----------
 async function review(req, env, rid, rest) {
   const db = env.DB, m = req.method, a = await db.prepare("SELECT * FROM albums WHERE review_id=? AND review_id!=''").bind(rid).first(); need(a, 'This review link is not available', 404);
-  const vs = (await db.prepare("SELECT v,status,count,cover,start,ratio,closed_by,rev,ready FROM versions WHERE album_id=? AND status!='pending' ORDER BY v DESC LIMIT 2").bind(a.id).all()).results;
+  const vs = (await db.prepare("SELECT v,status,count,cover,start,ratio,closed_by,rev,ready,checked FROM versions WHERE album_id=? AND status!='pending' ORDER BY v DESC LIMIT 2").bind(a.id).all()).results;
   need(vs.length, 'New pages are being prepared. Try again in a minute.', 404);
   if (!rest && m === 'GET') {
     const low = vs.at(-1).v, [cs, ns, studio] = await Promise.all([db.prepare('SELECT * FROM comments WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), db.prepare('SELECT id,v,body,late,by_who AS "by",state FROM notes WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), setting(db, 'studio')]);
@@ -105,6 +105,10 @@ async function review(req, env, rid, rest) {
   if (rest === 'notes' && m === 'POST') {
     const t = text(b.body, 4000); need(t, 'Enter a comment.');
     const r = await db.prepare(`INSERT INTO notes (album_id,v,body,by_who) VALUES (?,?,?,'studio') RETURNING id,v,body,late,by_who AS "by",state`).bind(a.id, ver.v, t).first(); await touch(ver.v); return json(r);
+  }
+  if (rest === 'fixes' && m === 'POST') { // accept every suggested fix from the final check and hand the version back
+    const r = await db.prepare("UPDATE comments SET reply='Make the suggested fix', state='new' WHERE album_id=? AND v=? AND kind='Check' AND by_who='claude' AND state='ask'").bind(a.id, ver.v).run(); need(r.meta.changes, 'Nothing is waiting for an answer.', 409);
+    await db.batch([db.prepare('UPDATE versions SET ready=1 WHERE album_id=? AND v=?').bind(a.id, ver.v), db.prepare("UPDATE albums SET updated_at=datetime('now') WHERE id=?").bind(a.id)]); return json({ ok: true });
   }
   if (rest === 'ready' && m === 'POST') { await db.batch([db.prepare('UPDATE versions SET ready=1 WHERE album_id=? AND v=?').bind(a.id, ver.v), db.prepare("UPDATE albums SET updated_at=datetime('now') WHERE id=?").bind(a.id)]); return json({ ok: true }); }
   if (rest === 'release' && m === 'POST') { // opens the client link; sends nothing

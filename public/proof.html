@@ -23,6 +23,7 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:16p
 .c{border-bottom:1px solid var(--line);padding-block:12px;display:grid;gap:8px;grid-template-columns:30px minmax(0,1fr)}
 .c .n{width:26px;height:26px;border-radius:50%;background:var(--red);color:var(--on);font:700 14px/26px "Instrument Sans",sans-serif;text-align:center}
 .c .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.c .r button,.kinds button{padding:0 12px;font-size:15px}
+.fx{border-top:1px solid var(--line);padding-block:10px}.fx button{padding:0 12px;font-size:15px;margin-top:8px}
 .kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.kinds [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #gen{padding-top:16px;display:grid;gap:8px}.nt{border-bottom:1px solid var(--line);padding-bottom:8px}
 dialog form{display:grid;gap:14px}label.ck{display:flex;gap:10px}input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--red)}
@@ -38,4 +39,5 @@ dialog form{display:grid;gap:14px}label.ck{display:flex;gap:10px}input[type=chec
 </main><p id="fail" class="wrap" style="padding-top:40px">Loading your album...</p>
 <div id="full" hidden role="dialog" aria-label="Full screen pages"><img id="fImg" alt=""><div class="fb"><button id="fP" aria-label="Previous pages">Back</button><b id="fW"></b><button id="fN" aria-label="Next pages">Next</button><button id="fX">Close</button></div></div>
 <dialog id="dlg"><form method="dialog"><h2 id="dT"></h2><p id="dP"></p><div id="dA" style="display:grid;gap:14px"><label class="ck" for="ck"><input type="checkbox" id="ck"><span>I checked the names, dates and every page.</span></label><div><label for="who">Your name</label><input type="text" id="who" autocomplete="name" maxlength="120"></div></div><p id="dE" role="alert" style="color:var(--red);font-weight:600"></p><div class="acts"><button type="button" id="dGo" class="go">Confirm</button><button value="x">Cancel</button></div></form></dialog>
+<dialog id="fc" style="max-width:min(560px,calc(100vw - 32px))"><div style="display:grid;gap:14px"><h2 id="cT"></h2><p id="cP"></p><div id="cL"></div><div id="cM" hidden><label for="cN">Add a personal line (optional)</label><textarea id="cN" rows="2" maxlength="600" placeholder="I know page 12 still needs work. Tell me what else you want changed."></textarea><label for="cE" style="display:block;margin-top:10px">Email to copy</label><textarea id="cE" rows="9" readonly></textarea></div><p id="cX" role="alert" style="color:var(--red);font-weight:600"></p><div class="acts" id="cB"></div></div></dialog>
 <script src="/proof.js"></script></body></html>

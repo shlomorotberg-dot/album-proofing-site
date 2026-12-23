@@ -16,6 +16,11 @@ You are welcome to change this, add features and share what you build. Work in y
 - The studio can comment and ask for changes at any time, at every stage, including after the client submits or approves. Clients never see studio comments or Claude's questions.
 - Claude's questions appear as blue marks on the pages. The studio answers there or in chat.
 - Uploading again before release replaces the pages of the same version.
+
+## Final check
+- After each upload the assistant looks over every page once for small slips, not design: photos touching or overlapping, uneven gaps or margins, wrong opacity, something cut off, a repeated photo, a face on the fold.
+- **Show to client** lists what it found, each with a suggested fix. The studio can accept one fix, accept all, leave a comment, keep it, or show the album as it is. It also says when a version has not been checked yet.
+- After release the page offers the client email to copy, with room for a personal line. Nothing is emailed by the site.
 - **Full screen** shows only the pages. An upright phone turns them sideways.
 
 ## Project list
@@ -34,6 +39,7 @@ You are welcome to change this, add features and share what you build. Work in y
 - Whole-album comments: `notes` (`late = 1` means sent after the pages locked).
 - Who wrote it: `by_who` is `client`, `studio` or `claude`, on `comments` and `notes`.
 - Ask the studio about a spot before a client sees it: `INSERT INTO comments (album_id,v,s,x,y,kind,by_who,state,question) VALUES (?,?,?,?,?,'Question','claude','ask',?)`. The answer comes back in `reply`, with `state='new'` (do it) or `'done'` (keep it).
+- Final check: for each finding `INSERT INTO comments (album_id,v,s,x,y,kind,by_who,state,question,body) VALUES (?,?,?,?,?,'Check','claude','ask',<what is wrong>,<suggested fix>)`. Then always `UPDATE versions SET checked=rev WHERE album_id=? AND v=?`, also when nothing was found. A new upload raises `rev`, so check again. The answer comes back in `reply`: "Make the suggested fix", a comment, or "Keep it as it is" (`state='done'`).
 - Studio finished reviewing: `versions.ready=1`. Work through its comments with `state='new'`, build, set them to `done`, then upload.
 - The review link is `/r/` plus `albums.review_id`. A version waiting for review has `status='review'`.
 - To ask about a client's comment: set `state='ask'` and put the question in `question`. When handled: `state='done'`.
