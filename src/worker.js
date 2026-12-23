@@ -2,7 +2,7 @@
 const KINDS = ['Zoom in', 'Swap photos', 'Replace photo', 'Remove photo', 'Other'];
 const STUDIO_KINDS = [...KINDS, 'Zoom out', 'Move in frame', 'Make bigger', 'Black and white', 'Color'];
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-const STAGES = ['picks', 'design', 'review', 'client', 'changes', 'order', 'ordered', 'deliver', 'delivered'];
+const STAGES = ['new', 'picks', 'design', 'review', 'client', 'changes', 'order', 'ordered', 'deliver', 'delivered'];
 const project = b => { const name = text(b.name, 120); need(name, 'Enter the project name.'); need(STAGES.includes(b.stage), 'Bad stage'); return [name, text(b.kind, 40) || 'Couple album', b.stage, text(b.lab, 80), text(b.photos, 400), text(b.next, 300), text(b.notes, 2000), /^[\w-]{22}$/.test(b.album_id || '') ? b.album_id : '']; };
 class Bad extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const need = (ok, msg, status) => { if (!ok) throw new Bad(msg, status); };

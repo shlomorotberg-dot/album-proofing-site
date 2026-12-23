@@ -25,7 +25,9 @@ You are welcome to change this, add features and share what you build. Work in y
 
 ## Project list
 - **All projects** on the dashboard holds every job, with or without a proof: type, stage, next step, lab, where the photos are, notes.
-- Table `projects`. Stages: picks, design, review, client, changes, order, ordered, deliver, delivered.
+- **Start new project** needs only a name. It also asks whether the client already chose photos, still has to, or wants the assistant to suggest a selection, and where the photos are.
+- New jobs waiting for the assistant: `SELECT * FROM projects WHERE stage='new'`. When work starts, set `stage='design'`. If the photos still have to be chosen by the client, use `picks`.
+- Table `projects`. Stages: new, picks, design, review, client, changes, order, ordered, deliver, delivered.
 - A project linked to a proof (`album_id`) moves by itself from review to client, changes and ready to order. After that the studio sets the stage.
 
 ## Pages

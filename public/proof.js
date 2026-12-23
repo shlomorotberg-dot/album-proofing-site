@@ -49,7 +49,7 @@ function paint(){
 const load=async keep=>{D=await api('');const v=keep&&D.versions.find(x=>x.v===V?.v);const was=V;V=v||D.versions[0];
  $('name').textContent=document.title=D.name;$('studio').textContent=R?'Studio review,':(D.studio?'Album proof from '+D.studio+',':'Album proof,');
  $('ver').innerHTML=D.versions.map(x=>`<option value="${x.v}">${R?`version ${x.v}${x.v===D.version?' (current)':' (previous)'}`:x.v===D.version?'Current version':'Previous version'}</option>`).join('');$('ver').value=V.v;
- $('fail').hidden=true;$('app').hidden=false;if(!was||was.v!==V.v||was.count!==V.count||was.rev!==V.rev){if(!was||was.v!==V.v){$('gtx').value=R?'':getG()}build()}else paint()};
+ $('home').hidden=!R;$('fail').hidden=true;$('app').hidden=false;if(!was||was.v!==V.v||was.count!==V.count||was.rev!==V.rev){if(!was||was.v!==V.v){$('gtx').value=R?'':getG()}build()}else paint()};
 const fail=async e=>{err=e.message;if(e.code===409){edit=swap=null;try{V=null;await load()}catch(x){}}paint();scrollTo({top:0,behavior:'smooth'})};
 // every edit goes through one queue so quick taps save in order
 let q=Promise.resolve();const run=f=>{q=q.then(async()=>{busy=true;try{err='';await f()}catch(e){await fail(e)}busy=false;if(D)paint()});return q};
