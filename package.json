@@ -1,6 +1,10 @@
 {
   "name": "album-proofs",
   "private": true,
+  "cloudflare": { "bindings": {
+    "DB": { "description": "Your albums, comments and project list. Keep the name offered." },
+    "IMAGES": { "description": "The proof pictures. Keep the name offered." }
+  } },
   "scripts": {
     "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
     "db:migrate": "wrangler d1 migrations apply DB --remote",
