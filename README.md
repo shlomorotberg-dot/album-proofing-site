@@ -14,6 +14,7 @@ You are welcome to change this, add features and share what you build. Work in y
 - After locking, clients can still send general comments. They cannot mark pages.
 - A new version replaces the current one. Clients can look back one version, read only, with its old marks.
 - Approving needs a name and a checkbox, and is only possible with no open changes.
+- Approving also asks for a mailing address. List **Items to ship** under the album's details, such as the main album, a copy for the parents and a canvas, and the client says where each one goes: the same address, a different one, or later. With nothing listed it asks for one address. Saved addresses show only on the dashboard, never on the client page, because that link can be shared. The studio can also type in an address that came by email.
 
 ## Studio review
 - Every uploaded version goes to the studio first. The client link opens it only after the studio selects **Show to client**. That sends no email.

@@ -37,6 +37,20 @@ const labFor = (a, ver, gs, lab, used) => {
 };
 const limitOf = async db => { const v = await setting(db, 'extra_limit'); return v === undefined || v === '' ? null : Number(v); };
 
+// ---------- mailing addresses ----------
+const shipItems = a => { const l = [...new Set(a.ship_items.split('\n').map(x => x.trim()).filter(Boolean))].slice(0, 12); return l.length ? l : ['Your album']; };
+const shipTo = (a, list) => { // [item, address] for every item the client gave an address for
+  const items = shipItems(a); need(Array.isArray(list) && list.length === items.length, 'Reload the page and enter the mailing address.', 409);
+  let first = '';
+  return items.flatMap((item, n) => {
+    const e = list[n] || {}; if (n && e.mode === 'later') return []; if (n && e.mode === 'same') return [[item, first]];
+    need(!n || e.mode === 'new', `Choose where this goes: ${item}.`);
+    const line = (v, max) => text(v, max).replace(/\s+/g, ' '), f = k => line(e[k], 120);
+    need(f('name') && f('street') && f('city') && f('zip'), `Enter the name, street, city and ZIP code for: ${item}.`);
+    const t = [f('name'), f('street') + (f('unit') ? ', ' + f('unit') : ''), `${f('city')}${f('state') ? ', ' + f('state') : ''} ${f('zip')}`, f('country')].filter(Boolean).join('\n'); if (!n) first = t; return [[item, t]];
+  });
+};
+
 const seen = c => { const r = row(c); if (r.by === 'claude') r.by = 'helper'; return r; }; // the page is shared with clients, so it never names the assistant
 
 // ---------- client ----------
@@ -51,7 +65,7 @@ async function client(req, env, id, rest) {
       db.prepare("SELECT * FROM comments WHERE album_id=? AND v IN (?,?) AND by_who='client' ORDER BY id").bind(id, cur, cur - 1).all(),
       db.prepare("SELECT id,v,body,late,state,outcome FROM notes WHERE album_id=? AND v IN (?,?) AND by_who='client' ORDER BY id").bind(id, cur, cur - 1).all(),
       setting(db, 'studio')]);
-    return json({ id, name: a.name, studio, version: cur, versions: vs.results, comments: cs.results.map(c => { const { state, question, by, reply, outcome, ...r } = row(c); return { ...r, ...result(c) }; }), notes: ns.results.map(({ state, outcome, ...n }) => ({ ...n, ...result({ v: n.v, state, outcome }) })) });
+    return json({ id, name: a.name, studio, version: cur, ship: shipItems(a), versions: vs.results, comments: cs.results.map(c => { const { state, question, by, reply, outcome, ...r } = row(c); return { ...r, ...result(c) }; }), notes: ns.results.map(({ state, outcome, ...n }) => ({ ...n, ...result({ v: n.v, state, outcome }) })) });
   }
   const b = m === 'DELETE' ? {} : await body(req);
   if (m !== 'DELETE') need(Number(b.v) === cur, 'A new version is available. Reload the page.', 409);
@@ -87,7 +101,8 @@ async function client(req, env, id, rest) {
   if (nm && m === 'DELETE') { const r = await db.prepare(`DELETE FROM notes WHERE id=?3 AND album_id=?1 AND v=?2 AND by_who='client' AND late=0 AND ${open}`).bind(id, cur, +nm[1]).run(); need(r.meta.changes, closed, 409); return json({ ok: true }); }
   if (rest === 'approve' && m === 'POST') {
     const who = text(b.who, 120); need(who && b.checked === true, 'Enter your name and check the box.');
-    const r = await db.prepare(`UPDATE versions SET status='approved', closed_by=?3, closed_at=datetime('now') WHERE album_id=?1 AND v=?2 AND status='open' AND NOT ${mine}`).bind(id, cur, who).run();
+    const to = shipTo(a, b.ship), save = to.map(([item, t]) => db.prepare(`INSERT OR REPLACE INTO addresses (album_id,item,address) SELECT ?1,?3,?4 WHERE ${open} AND NOT ${mine}`).bind(id, cur, item, t));
+    const r = (await db.batch([...save, db.prepare(`UPDATE versions SET status='approved', closed_by=?3, closed_at=datetime('now') WHERE album_id=?1 AND v=?2 AND status='open' AND NOT ${mine}`).bind(id, cur, who)])).at(-1);
     need(r.meta.changes, ver.status === 'open' ? 'Submit or delete your changes first.' : 'This version is already closed.', 409);
     await db.prepare("UPDATE albums SET updated_at=datetime('now') WHERE id=?").bind(id).run(); return json({ ok: true });
   }
@@ -159,9 +174,9 @@ async function admin(req, env, path) {
   }
   need(await isAdmin(req, db), 'Open your private dashboard link to sign in.', 401);
   if (path === 'albums' && m === 'GET') {
-    const [al, vs, cs, ns, studio, pr, gs, limit, pc, pp] = await Promise.all([db.prepare('SELECT * FROM albums ORDER BY updated_at DESC').all(), db.prepare("SELECT * FROM versions WHERE status!='pending'").all(), db.prepare('SELECT * FROM comments ORDER BY s,id').all(), db.prepare('SELECT * FROM notes ORDER BY id').all(), setting(db, 'studio'), db.prepare('SELECT * FROM projects ORDER BY name COLLATE NOCASE').all(), db.prepare('SELECT * FROM guides ORDER BY lab,size').all(), limitOf(db), setting(db, 'pages_couple'), setting(db, 'pages_parent')]);
+    const [al, vs, cs, ns, studio, pr, gs, limit, pc, pp, ad] = await Promise.all([db.prepare('SELECT * FROM albums ORDER BY updated_at DESC').all(), db.prepare("SELECT * FROM versions WHERE status!='pending'").all(), db.prepare('SELECT * FROM comments ORDER BY s,id').all(), db.prepare('SELECT * FROM notes ORDER BY id').all(), setting(db, 'studio'), db.prepare('SELECT * FROM projects ORDER BY name COLLATE NOCASE').all(), db.prepare('SELECT * FROM guides ORDER BY lab,size').all(), limitOf(db), setting(db, 'pages_couple'), setting(db, 'pages_parent'), db.prepare('SELECT * FROM addresses').all()]);
     const per = a => vs.results.filter(v => v.album_id === a.id).sort((p, q) => q.v - p.v);
-    return json({ studio, guides: gs.results, rules: { extra_limit: limit, pages_couple: +(pc || 0), pages_parent: +(pp || 0) }, projects: pr.results, albums: al.results.map(a => ({ ...a, versions: per(a), extra: extra(a, per(a)[0], labFor(a, per(a)[0], gs.results, pr.results.find(p => p.album_id === a.id && p.lab)?.lab, al.results.filter(x => x.guide_id)), limit), comments: cs.results.filter(c => c.album_id === a.id).map(row), notes: ns.results.filter(n => n.album_id === a.id) })) });
+    return json({ studio, guides: gs.results, rules: { extra_limit: limit, pages_couple: +(pc || 0), pages_parent: +(pp || 0) }, projects: pr.results, albums: al.results.map(a => ({ ...a, ship: [...new Set([...shipItems(a), ...ad.results.filter(x => x.album_id === a.id).map(x => x.item)])].map(item => { const x = ad.results.find(x => x.album_id === a.id && x.item === item); return { item, address: x?.address || '', by: x?.by_who || '' }; }), versions: per(a), extra: extra(a, per(a)[0], labFor(a, per(a)[0], gs.results, pr.results.find(p => p.album_id === a.id && p.lab)?.lab, al.results.filter(x => x.guide_id)), limit), comments: cs.results.filter(c => c.album_id === a.id).map(row), notes: ns.results.filter(n => n.album_id === a.id) })) });
   }
   if (path === 'albums' && m === 'POST') {
     const b = await body(req), name = text(b.name, 120); need(name, 'Enter the album name.');
@@ -196,11 +211,15 @@ async function admin(req, env, path) {
   const id = p[1], rest = p[2] || '', a = await db.prepare('SELECT * FROM albums WHERE id=?').bind(id).first(); need(a, 'Not found', 404);
   if (!rest && m === 'PUT') {
     const b = await body(req), name = text(b.name, 120); need(name, 'Enter the album name.');
-    await db.prepare('UPDATE albums SET name=?,detail=?,email=?,guide_id=?,pages_sold=? WHERE id=?').bind(name, text(b.detail, 120), text(b.email, 200), Math.round(num(b.guide_id ?? a.guide_id, 1e9)), Math.round(num(b.pages_sold ?? a.pages_sold, 240)), id).run(); return json({ ok: true });
+    await db.prepare('UPDATE albums SET name=?,detail=?,email=?,guide_id=?,pages_sold=?,ship_items=? WHERE id=?').bind(name, text(b.detail, 120), text(b.email, 200), Math.round(num(b.guide_id ?? a.guide_id, 1e9)), Math.round(num(b.pages_sold ?? a.pages_sold, 240)), text(b.ship_items ?? a.ship_items, 1000), id).run(); return json({ ok: true });
+  }
+  if (rest === 'addresses' && m === 'PUT') { // typed by the studio, for addresses that arrive by email
+    const b = await body(req), item = text(b.item, 120), t = text(b.address, 600); need(item, 'Bad item');
+    await (t ? db.prepare("INSERT OR REPLACE INTO addresses (album_id,item,address,by_who) VALUES (?,?,?,'studio')").bind(id, item, t) : db.prepare('DELETE FROM addresses WHERE album_id=? AND item=?').bind(id, item)).run(); return json({ ok: true });
   }
   if (!rest && m === 'DELETE') {
     let cursor; do { const l = await env.IMAGES.list({ prefix: id + '/', cursor }); for (const k of l.keys) await env.IMAGES.delete(k.name); cursor = l.list_complete ? null : l.cursor; } while (cursor);
-    await db.batch(['comments', 'notes', 'pictures', 'versions'].map(t => db.prepare(`DELETE FROM ${t} WHERE album_id=?`).bind(id)).concat(db.prepare("UPDATE projects SET album_id='' WHERE album_id=?").bind(id), db.prepare('DELETE FROM albums WHERE id=?').bind(id)));
+    await db.batch(['comments', 'notes', 'pictures', 'versions', 'addresses'].map(t => db.prepare(`DELETE FROM ${t} WHERE album_id=?`).bind(id)).concat(db.prepare("UPDATE projects SET album_id='' WHERE album_id=?").bind(id), db.prepare('DELETE FROM albums WHERE id=?').bind(id)));
     return json({ ok: true });
   }
   if (rest === 'seen' && m === 'POST') { const r = await db.prepare("UPDATE versions SET seen_at=datetime('now') WHERE album_id=? AND v=? AND status='sent' AND seen_at=''").bind(id, a.version).run(); need(r.meta.changes, 'Nothing is waiting, or the client reopened it.', 409); return json({ ok: true }); }
