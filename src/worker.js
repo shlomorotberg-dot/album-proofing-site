@@ -28,6 +28,13 @@ const comment = (b, count, kinds = KINDS) => {
 const row = c => ({ id: c.id, v: c.v, s: c.s, x: c.x, y: c.y, w: c.w, h: c.h, kind: c.kind, body: c.body, to: c.to_s === null ? null : { s: c.to_s, x: c.to_x, y: c.to_y }, state: c.state, question: c.question, by: c.by_who, reply: c.reply, path: c.path, outcome: c.outcome });
 // what the client bought against what is designed. Extra pages are only raised when they cost more than the studio's own limit.
 const extra = (a, ver, g, limit) => { if (!ver) return null; const pages = (ver.count - ver.cover) * 2, sold = a.pages_sold, over = sold ? Math.max(0, pages - Math.max(sold, a.pages_kept)) : 0, cost = g?.spread_cost == null ? null : Math.round(over / 2 * g.spread_cost * 100) / 100; return { pages, sold, kept: a.pages_kept, over, cost, flag: over > 0 && (cost === null || limit === null || cost > limit) }; };
+// the lab the photographer chose, or the best match: pages of the same shape, then the lab named on the project, then the size used most for this kind of album
+const off = (g, r) => Math.min(Math.abs(r / (g.w / g.h) - 1), Math.abs(r / ((g.w - 2 * g.bleed) / (g.h - 2 * g.bleed)) - 1));
+const labFor = (a, ver, gs, lab, used) => {
+  const g = gs.find(x => x.id === a.guide_id); if (g || !ver) return g;
+  const score = x => (lab && x.lab.toLowerCase() === lab.trim().toLowerCase() ? 1e6 : 0) + used.reduce((n, u) => n + (u.guide_id === x.id ? (u.detail === a.detail ? 1e3 : 1) : 0), 0);
+  return gs.filter(x => off(x, ver.ratio) < .02).sort((x, y) => score(y) - score(x) || off(x, ver.ratio) - off(y, ver.ratio))[0];
+};
 const limitOf = async db => { const v = await setting(db, 'extra_limit'); return v === undefined || v === '' ? null : Number(v); };
 
 const seen = c => { const r = row(c); if (r.by === 'claude') r.by = 'helper'; return r; }; // the page is shared with clients, so it never names the assistant
@@ -99,8 +106,8 @@ async function review(req, env, rid, rest) {
   const vs = (await db.prepare("SELECT v,status,count,cover,start,ratio,closed_by,rev,ready,checked,reopened,(seen_at!='') AS locked FROM versions WHERE album_id=? AND status!='pending' ORDER BY v DESC LIMIT 2").bind(a.id).all()).results;
   need(vs.length, 'New pages are being prepared. Try again in a minute.', 404);
   if (!rest && m === 'GET') {
-    const low = vs.at(-1).v, [cs, ns, studio, gs, limit] = await Promise.all([db.prepare('SELECT * FROM comments WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), db.prepare('SELECT id,v,body,late,by_who AS "by",state,outcome FROM notes WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), setting(db, 'studio'), db.prepare('SELECT * FROM guides ORDER BY lab,size').all(), limitOf(db)]);
-    return json({ id: a.id, name: a.name, studio, version: vs[0].v, live: a.version, guides: gs.results, guide_id: a.guide_id, extra: extra(a, vs[0], gs.results.find(g => g.id === a.guide_id), limit), versions: vs, comments: cs.results.map(seen), notes: ns.results.map(n => n.by === 'claude' ? { ...n, by: 'helper' } : n) });
+    const low = vs.at(-1).v, [cs, ns, studio, gs, limit, pl, us] = await Promise.all([db.prepare('SELECT * FROM comments WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), db.prepare('SELECT id,v,body,late,by_who AS "by",state,outcome FROM notes WHERE album_id=? AND v>=? ORDER BY id').bind(a.id, low).all(), setting(db, 'studio'), db.prepare('SELECT * FROM guides ORDER BY lab,size').all(), limitOf(db), db.prepare("SELECT lab FROM projects WHERE album_id=? AND lab!=''").bind(a.id).first(), db.prepare('SELECT guide_id,detail FROM albums WHERE guide_id>0').all()]), g = labFor(a, vs[0], gs.results, pl?.lab, us.results);
+    return json({ id: a.id, name: a.name, studio, version: vs[0].v, live: a.version, guides: gs.results, guide_id: g?.id || 0, guide_auto: !gs.results.some(x => x.id === a.guide_id), extra: extra(a, vs[0], g, limit), versions: vs, comments: cs.results.map(seen), notes: ns.results.map(n => n.by === 'claude' ? { ...n, by: 'helper' } : n) });
   }
   const b = m === 'DELETE' ? {} : await body(req), touch = v => db.batch([db.prepare('UPDATE versions SET ready=0 WHERE album_id=? AND v=?').bind(a.id, v), db.prepare("UPDATE albums SET updated_at=datetime('now') WHERE id=?").bind(a.id)]);
   if (rest === 'guide' && m === 'PUT') { const g = Number(b.id) || 0; need(!g || await db.prepare('SELECT 1 FROM guides WHERE id=?').bind(g).first(), 'Choose a lab from the list.'); await db.prepare('UPDATE albums SET guide_id=? WHERE id=?').bind(g, a.id).run(); return json({ ok: true }); }
@@ -154,7 +161,7 @@ async function admin(req, env, path) {
   if (path === 'albums' && m === 'GET') {
     const [al, vs, cs, ns, studio, pr, gs, limit, pc, pp] = await Promise.all([db.prepare('SELECT * FROM albums ORDER BY updated_at DESC').all(), db.prepare("SELECT * FROM versions WHERE status!='pending'").all(), db.prepare('SELECT * FROM comments ORDER BY s,id').all(), db.prepare('SELECT * FROM notes ORDER BY id').all(), setting(db, 'studio'), db.prepare('SELECT * FROM projects ORDER BY name COLLATE NOCASE').all(), db.prepare('SELECT * FROM guides ORDER BY lab,size').all(), limitOf(db), setting(db, 'pages_couple'), setting(db, 'pages_parent')]);
     const per = a => vs.results.filter(v => v.album_id === a.id).sort((p, q) => q.v - p.v);
-    return json({ studio, guides: gs.results, rules: { extra_limit: limit, pages_couple: +(pc || 0), pages_parent: +(pp || 0) }, projects: pr.results, albums: al.results.map(a => ({ ...a, versions: per(a), extra: extra(a, per(a)[0], gs.results.find(g => g.id === a.guide_id), limit), comments: cs.results.filter(c => c.album_id === a.id).map(row), notes: ns.results.filter(n => n.album_id === a.id) })) });
+    return json({ studio, guides: gs.results, rules: { extra_limit: limit, pages_couple: +(pc || 0), pages_parent: +(pp || 0) }, projects: pr.results, albums: al.results.map(a => ({ ...a, versions: per(a), extra: extra(a, per(a)[0], labFor(a, per(a)[0], gs.results, pr.results.find(p => p.album_id === a.id && p.lab)?.lab, al.results.filter(x => x.guide_id)), limit), comments: cs.results.filter(c => c.album_id === a.id).map(row), notes: ns.results.filter(n => n.album_id === a.id) })) });
   }
   if (path === 'albums' && m === 'POST') {
     const b = await body(req), name = text(b.name, 120); need(name, 'Enter the album name.');

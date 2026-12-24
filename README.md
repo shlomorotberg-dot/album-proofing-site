@@ -23,7 +23,7 @@ You are welcome to change this, add features and share what you build. Work in y
 
 ## Labs, lines and page limits
 - **Labs** on the dashboard holds the sizes: the full spread file with bleed, the bleed, the safe area, an optional clear area at the fold, and what one extra spread costs. One row per lab, product and size, with where the numbers came from. Use the lab's own guide. Do not guess.
-- Choose the lab for each album on its review page. The trim, safe area and a faint fold line then show on the pages. Clients never receive these numbers, so their page cannot show them. If the pages have a different shape than the chosen size, no lines are drawn.
+- Each album uses the best matching lab size by itself: the same page shape, then the lab named on its project, then the size you use most. Tap Change lab on the review page to pick another. The trim, safe area and a faint fold line then show on the pages. Clients never receive these numbers, so their page cannot show them. If the pages have a different shape than the chosen size, no lines are drawn.
 - **Page limits**: pages included for couple and parent albums, and the extra lab cost at which to ask the studio. `albums.pages_sold` is the number for one album (0 means no limit) and `albums.pages_kept` a page count the studio already accepted.
 
 ## Final check
