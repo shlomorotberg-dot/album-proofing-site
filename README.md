@@ -2,6 +2,8 @@
 
 A small album proofing site for photographers. Clients open a private link, mark up pages, and submit changes or approve. The studio sees everything on one dashboard. Runs on Cloudflare's free plan (one Worker, one D1 database, one KV namespace). No payment card is needed.
 
+**Using the album kit?** The kit's own instructions update separately from this site. The newest kit, with one message that updates both, is at https://album-proofs.shlomorotberg.workers.dev/album-kit/#update
+
 ## Make it yours
 You are welcome to change this, add features and share what you build. Work in your own copy: setting it up gives you your own repository, site and database. Nothing you change there affects the original or anyone else's site, and later updates to the original do not reach your copy unless you bring them in. To do that, ask your AI assistant to compare your repository with this one, add the new files in `migrations/` in order, and keep your own changes and `wrangler.jsonc`.
 
